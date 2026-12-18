@@ -1,0 +1,318 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PT. XYZ Loan API",
+    "version": "1.0.0",
+    "description": "API sederhana untuk fitur pengajuan pinjaman online di mobile app PT. XYZ."
+  },
+  "servers": [
+    {
+      "url": "https://api.xyz-finance.example/v1"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/loans/applications": {
+      "post": {
+        "summary": "Ajukan pinjaman baru",
+        "operationId": "createLoanApplication",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoanRequest"
+              },
+              "example": {
+                "amount": 5000000,
+                "tenorMonths": 6,
+                "purpose": "MODAL_USAHA"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Pengajuan berhasil dibuat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanApplication"
+                },
+                "example": {
+                  "id": 101,
+                  "amount": 5000000,
+                  "tenorMonths": 6,
+                  "purpose": "MODAL_USAHA",
+                  "status": "SUBMITTED",
+                  "createdAt": "2026-12-18T09:30:00+07:00"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      },
+      "get": {
+        "summary": "Lihat daftar pengajuan milik user",
+        "operationId": "listLoanApplications",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Filter berdasarkan status",
+            "schema": {
+              "$ref": "#/components/schemas/LoanStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar pengajuan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LoanApplication"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/loans/applications/{id}": {
+      "get": {
+        "summary": "Lihat detail dan status satu pengajuan",
+        "operationId": "getLoanApplication",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/LoanId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detail pengajuan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanApplication"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "put": {
+        "summary": "Ubah data pengajuan",
+        "description": "Hanya bisa dilakukan selama status masih SUBMITTED.",
+        "operationId": "updateLoanApplication",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/LoanId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoanRequest"
+              },
+              "example": {
+                "amount": 3000000,
+                "tenorMonths": 3,
+                "purpose": "MODAL_USAHA"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pengajuan berhasil diubah",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanApplication"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "parameters": {
+      "LoanId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer"
+        }
+      }
+    },
+    "schemas": {
+      "LoanRequest": {
+        "type": "object",
+        "required": [
+          "amount",
+          "tenorMonths",
+          "purpose"
+        ],
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "minimum": 500000,
+            "maximum": 50000000,
+            "description": "Nominal pinjaman dalam Rupiah"
+          },
+          "tenorMonths": {
+            "type": "integer",
+            "enum": [
+              1,
+              3,
+              6,
+              12
+            ],
+            "description": "Lama cicilan dalam bulan"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "MODAL_USAHA",
+              "PENDIDIKAN",
+              "KESEHATAN",
+              "LAINNYA"
+            ]
+          }
+        }
+      },
+      "LoanStatus": {
+        "type": "string",
+        "enum": [
+          "SUBMITTED",
+          "APPROVED",
+          "REJECTED"
+        ]
+      },
+      "LoanApplication": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "amount": {
+            "type": "integer"
+          },
+          "tenorMonths": {
+            "type": "integer"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LoanStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Data yang dikirim tidak valid",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "code": "INVALID_REQUEST",
+              "message": "tenorMonths harus 1, 3, 6, atau 12"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Token tidak ada atau tidak valid",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "code": "UNAUTHORIZED",
+              "message": "Token tidak valid"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Pengajuan tidak ditemukan",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "code": "NOT_FOUND",
+              "message": "Pengajuan tidak ditemukan"
+            }
+          }
+        }
+      }
+    }
+  }
+}
